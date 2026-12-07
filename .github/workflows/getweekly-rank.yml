@@ -20,11 +20,12 @@ jobs:
       - run: sudo apt-get install -y jq
 
       - run: |
-          curl -s \
-            -H "User-Agent: Dart/3.9 (dart:io)" \
-            -H "Accept: application/json" \
-            -H "Connection: keep-alive" \
-            "$API_URL" > data.json
+          set -euo pipefail
+          if [ -z "$API_URL" ]; then
+            echo "Repository variable WEEKLY_RANK_API is not set" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error             -H "User-Agent: Dart/3.9 (dart:io)"             -H "Accept: application/json"             -H "Connection: keep-alive"             "$API_URL" > data.json
 
           WEEK_START=$(jq -r '.data[0].week_start' data.json)
           WEEK_END=$(jq -r '.data[0].week_end' data.json)
@@ -40,16 +41,16 @@ jobs:
           echo "🔄 **Updated at:** $(to_wib "$(date -u +%Y-%m-%dT%H:%M:%S)")" >> README.md
           echo "" >> README.md
           echo "| # | Foto | Nama Member | Messages/Week | Prev Rank |" >> README.md
-          echo "|------|------|-------------|----------|-------|" >> README.md
+          echo "|------|------|-------------|--------------|-----------|" >> README.md
 
-          jq -c '.data[]' data.json | while read row; do
+          jq -c '.data[]' data.json | while read -r row; do
             RANK=$(echo "$row" | jq -r '.rank')
             NAME=$(echo "$row" | jq -r '.name')
             MSG=$(echo "$row" | jq -r '.messages_per_week')
             PREV=$(echo "$row" | jq -r '.previous_rank')
             IMG=$(echo "$row" | jq -r '.profile_image')
 
-            echo "| $RANK | <img src="https://production.jkt48pm.my.id$IMG" width="60" /> | $NAME | $MSG | $PREV |" >> README.md
+            echo "| $RANK | <img src=\"https://production.jkt48pm.my.id$IMG\" width=\"60\" /> | $NAME | $MSG | $PREV |" >> README.md
           done
 
       - run: |
